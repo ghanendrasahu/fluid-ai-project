@@ -1,0 +1,6 @@
+{
+  "name": "Python Agent Challenge Sandbox",
+  "description": "Interactive developer workspace and live execution sandbox for the 60-Minute Python Autonomous Agent DOCX Build Challenge.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
