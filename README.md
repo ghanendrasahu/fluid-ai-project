@@ -1,106 +1,174 @@
-# Autonomous AI Agent DOCX Generator — 60-Minute Build Challenge
+# Fluid AI Project — Autonomous AI Agent DOCX Generator
 
-This repository contains the complete, production-ready implementation for the **Python AI Engineer Autonomous Agent Build Challenge**. 
+An autonomous AI agent that turns a vague prompt into a polished Microsoft Word
+(`.docx`) report. Built as a "60-Minute Python AI Engineer Autonomous Agent Build
+Challenge" — it ships a dynamic React + Vite sandbox UI and a complete backend
+that can run in two modes:
 
-It includes a fully functional dynamic UI sandbox (React + Vite) and a complete backend that can run in two modes:
-1. **Full-Stack UI Mode (Node.js/TypeScript + Gemini SDK)**: A complete, beautiful web interface to trigger, visualizes step-by-step progress, inspect code live, and download styled `.docx` files.
-2. **Native Python API Mode (FastAPI + python-docx + google-generativeai)**: A clean Python microservice implementing the exact specifications of the challenge.
-
----
-
-## 🛠️ Architecture Overview
-
-The system implements an autonomous **Plan-Execute-Reflect-Compile** loop:
-1. **Deconstruction & Planning**: Takes a vague user prompt and decomposes it into 3 to 4 detailed chapter outlines.
-2. **Autonomous Execution**: Generates extensive, dense, and professional prose for each chapter.
-3. **Critic-Reflection (Our Mandatory Improvement)**: Reviews the generated drafts, scores them out of 100, critiques them, and automatically performs a high-fidelity refinement pass to inject tactical metrics, precise SLAs, and detailed tables.
-4. **Professional DOCX Compilation**: Formats the text into Microsoft Word (.docx) documents with a polished slate-indigo typographical scale and structured layout metadata.
+1. **Full-Stack UI Mode** (Node.js / TypeScript + Gemini SDK) — a web interface to
+   trigger the agent, watch step-by-step progress, inspect generated code live,
+   and download styled `.docx` files.
+2. **Native Python API Mode** (FastAPI + `python-docx` + `google-generativeai`) —
+   a clean Python microservice implementing the same specification.
 
 ---
 
-## 🚀 How to Run the Native Python FastAPI Backend
+## Architecture Overview
 
-Follow these steps to run the native Python codebase locally in **VS Code** (using PowerShell or Command Prompt).
+The system implements an autonomous **Plan → Execute → Reflect → Compile** loop:
 
-### Step 1: Clone or Open the Workspace in VS Code
-Open VS Code, select **File -> Open Folder...**, and select this project directory.
+1. **Deconstruction & Planning** — takes a vague user prompt and decomposes it into
+   3–4 detailed chapter outlines.
+2. **Autonomous Execution** — generates extensive, dense, professional prose for
+   each chapter.
+3. **Critic-Reflection** — reviews each generated draft, scores it out of 100,
+   critiques it, and performs a high-fidelity refinement pass that injects
+   tactical metrics, precise SLAs, and detailed tables.
+4. **Professional DOCX Compilation** — formats the text into `.docx` documents with
+   a polished slate-indigo typographic scale and structured layout metadata.
 
-### Step 2: Set Up a Python Virtual Environment
-Creating a virtual environment ensures dependencies do not conflict with other system packages.
+```
+server.ts ──► Gemini (@google/genai) ──► agent loop ──► docxGenerator.ts ──► .docx
+   │                                           ▲
+   └──────────── React UI (Vite) ──────────────┘
+```
 
-**In Windows PowerShell:**
+---
+
+## Prerequisites
+
+- **Node.js** 20+ (built and tested on Node 22)
+- **Python** 3.10+ (only for the native FastAPI mode)
+- A **Google Gemini API key** (required for real generation)
+
+---
+
+## Run the Full-Stack UI & Sandbox
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Configure the API key — create a `.env` file (copy `.env.example`):
+
+   ```bash
+   cp .env.example .env
+   # then edit .env and set GEMINI_API_KEY="your_key_here"
+   ```
+
+3. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Open <http://localhost:3000> to interact with the full sandbox.
+
+Production build:
+
+```bash
+npm run build   # compiles the client and bundles the server
+npm start       # serves the bundled server
+```
+
+---
+
+## Run the Native Python FastAPI Backend
+
+### Step 1 — Open the project in VS Code
+
+`File → Open Folder…` and select this project directory.
+
+### Step 2 — Create and activate a virtual environment
+
+**Windows (PowerShell):**
+
 ```powershell
-# Create the virtual environment
 python -m venv venv
-
-# Set execution policy to allow script activation (run as Administrator if needed)
 Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
-
-# Activate the virtual environment
 .\venv\Scripts\Activate.ps1
 ```
 
-**In macOS / Linux Terminal:**
+**macOS / Linux:**
+
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 ```
 
-### Step 3: Install Required Dependencies
-Install the required libraries listed in `requirements.txt`:
+### Step 3 — Install dependencies
+
 ```powershell
 pip install -r requirements.txt
 ```
 
-### Step 4: Configure Environment Variables
-Create a `.env` file in the root of your project directory (or copy `.env.example`) and append your Google Gemini API Key:
-```powershell
-# Create a .env file (PowerShell)
-New-Item -Path .env -ItemType File
+### Step 4 — Configure environment variables
 
-# Add your Gemini Key
+Create a `.env` file in the project root (or copy `.env.example`) and add your
+Google Gemini API key:
+
+```powershell
+New-Item -Path .env -ItemType File
 Add-Content -Path .env -Value "GEMINI_API_KEY=your_actual_gemini_api_key_here"
 ```
 
-### Step 5: Run the FastAPI Server
-Start the Uvicorn dev server binding to port `8000` (so it doesn't conflict with the port `3000` web server):
+### Step 5 — Run the FastAPI server
+
 ```powershell
 python main.py
 ```
-*Note: If you run `python main.py`, it will start on port `3000` by default. You can also start it directly via uvicorn:*
+
+`python main.py` starts on port `3000` by default. To avoid clashing with the web
+server, run it directly via Uvicorn on port `8000`:
+
 ```powershell
 uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### Step 6: Test the API Endpoint
-You can test the autonomous agent via PowerShell or cURL:
+### Step 6 — Test the API endpoint
 
-**Using PowerShell (Standard Request):**
 ```powershell
 Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/agent" `
   -Headers @{"Content-Type"="application/json"} `
   -Body '{"request": "Draft an extensive Business Case and Marketing Proposal for our new AI-powered smart coffee brewer named Barista-AI."}'
 ```
 
-**Using PowerShell (Complex Request):**
-```powershell
-Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/agent" `
-  -Headers @{"Content-Type"="application/json"} `
-  -Body '{"request": "Write a deep, technically rigorous Software Engineering Specification for an offline-first decentralized note-organizer. Design a local CRDT sync outline."}'
+---
+
+## Project Layout
+
+```
+├── server.ts              # Express + Vite dev server, /api/agent endpoint (Gemini)
+├── src/                   # React UI (Vite)
+│   ├── App.tsx
+│   ├── components/        # CodeIDE, PythonCodebase
+│   ├── lib/docxGenerator.ts
+│   └── types.ts
+├── main.py                # FastAPI app (native Python mode)
+├── agent.py               # Plan → Execute → Reflect agent loop (Python)
+├── generator.py           # python-docx document generation
+├── requirements.txt       # Python dependencies
+├── package.json           # Node dependencies and scripts
+└── .env.example           # Environment variable template (no secrets)
 ```
 
 ---
 
-## ⚡ How to Run the Full-Stack UI & Sandbox
+## Configuration
 
-If you want to run the React Web UI + Express server proxy locally:
+All secrets are read from environment variables — nothing is committed.
 
-1. **Install Node.js dependencies**:
-   ```bash
-   npm install
-   ```
-2. **Start the development workspace**:
-   ```bash
-   npm run dev
-   ```
-3. Open your browser and navigate to `http://localhost:3000` to interact with the full sandbox.
+| Variable         | Purpose                                            |
+| ---------------- | -------------------------------------------------- |
+| `GEMINI_API_KEY` | Google Gemini API key used by the agent            |
+| `APP_URL`        | Public URL of the app (self-referential links)     |
+
+Copy `.env.example` to `.env` and fill in your own values. `.env` is git-ignored.
+
+---
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).

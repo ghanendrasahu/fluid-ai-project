@@ -1,8 +1,26 @@
+# Node
 node_modules/
 build/
 dist/
 coverage/
-.DS_Store
 *.log
+npm-debug.log*
+
+# Environment / secrets
 .env*
 !.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+.pytest_cache/
+.ruff_cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,7 +1,9 @@
 {
-  "name": "react-example",
+  "name": "fluid-ai-project",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Autonomous AI agent that turns a prompt into a polished .docx report via a Plan-Execute-Reflect-Compile loop (React + Vite UI, Express/Gemini backend, optional FastAPI mode).",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
