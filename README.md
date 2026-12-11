@@ -1,174 +1,230 @@
 # Fluid AI Project — Autonomous AI Agent DOCX Generator
 
-An autonomous AI agent that turns a vague prompt into a polished Microsoft Word
-(`.docx`) report. Built as a "60-Minute Python AI Engineer Autonomous Agent Build
-Challenge" — it ships a dynamic React + Vite sandbox UI and a complete backend
-that can run in two modes:
+An autonomous agent that turns a plain-language request into a finished, styled Microsoft Word (`.docx`) report. Given a prompt like *"Write a business case for an AI coffee brewer"*, it plans chapters, drafts each one, critiques and refines its own output, and compiles a formatted Word document.
 
-1. **Full-Stack UI Mode** (Node.js / TypeScript + Gemini SDK) — a web interface to
-   trigger the agent, watch step-by-step progress, inspect generated code live,
-   and download styled `.docx` files.
-2. **Native Python API Mode** (FastAPI + `python-docx` + `google-generativeai`) —
-   a clean Python microservice implementing the same specification.
+It ships two interchangeable backends that implement the same pipeline:
+
+- **Full-Stack mode** — Node.js/TypeScript server (`server.ts`) + React/Vite UI + Google Gemini SDK. Generates the document and serves it as a browser download.
+- **Native Python mode** — FastAPI + `google-generativeai` + `python-docx`. Same workflow, writes the `.docx` to disk.
 
 ---
 
-## Architecture Overview
+## Contents
 
-The system implements an autonomous **Plan → Execute → Reflect → Compile** loop:
+- [How it works](#how-it-works)
+- [Requirements](#requirements)
+- [Quick start (Full-Stack mode)](#quick-start-full-stack-mode)
+- [Quick start (Native Python mode)](#quick-start-native-python-mode)
+- [API reference](#api-reference)
+- [Offline fallback](#offline-fallback)
+- [Project structure](#project-structure)
+- [Configuration](#configuration)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
 
-1. **Deconstruction & Planning** — takes a vague user prompt and decomposes it into
-   3–4 detailed chapter outlines.
-2. **Autonomous Execution** — generates extensive, dense, professional prose for
-   each chapter.
-3. **Critic-Reflection** — reviews each generated draft, scores it out of 100,
-   critiques it, and performs a high-fidelity refinement pass that injects
-   tactical metrics, precise SLAs, and detailed tables.
-4. **Professional DOCX Compilation** — formats the text into `.docx` documents with
-   a polished slate-indigo typographic scale and structured layout metadata.
+---
+
+## How it works
+
+Both backends run the same **Plan → Execute → Reflect → Compile** loop:
+
+1. **Plan** — decompose the request into 3–4 chapter outlines.
+2. **Execute** — write dense, professional prose for each chapter.
+3. **Reflect** — score each draft out of 100, critique it, and refine it (adds metrics, SLA clauses, tables).
+4. **Compile** — assemble everything into a styled `.docx`.
 
 ```
-server.ts ──► Gemini (@google/genai) ──► agent loop ──► docxGenerator.ts ──► .docx
-   │                                           ▲
-   └──────────── React UI (Vite) ──────────────┘
+                 ┌──────────────┐
+  prompt ───────►│  Plan        │  chapter outlines
+                 └──────┬───────┘
+                        ▼
+                 ┌──────────────┐
+                 │  Execute     │  draft per chapter
+                 └──────┬───────┘
+                        ▼
+                 ┌──────────────┐
+                 │  Reflect     │  score + rewrite
+                 └──────┬───────┘
+                        ▼
+                 ┌──────────────┐
+                 │  Compile     │──► .docx
+                 └──────────────┘
 ```
 
----
-
-## Prerequisites
-
-- **Node.js** 20+ (built and tested on Node 22)
-- **Python** 3.10+ (only for the native FastAPI mode)
-- A **Google Gemini API key** (required for real generation)
+The Full-Stack mode streams the loop's progress to the UI as a four-step stepper (Planning → Executing → Reflecting → Compiling).
 
 ---
 
-## Run the Full-Stack UI & Sandbox
+## Requirements
 
-1. Install dependencies:
+| Tool | Version | Needed for |
+| --- | --- | --- |
+| Node.js | 20+ (tested on 22) | Full-Stack mode |
+| Python | 3.10+ | Native Python mode |
+| Google Gemini API key | — | Real generation (both modes) |
 
-   ```bash
-   npm install
-   ```
+Get a key at <https://aistudio.google.com/apikey>.
 
-2. Configure the API key — create a `.env` file (copy `.env.example`):
+---
 
-   ```bash
-   cp .env.example .env
-   # then edit .env and set GEMINI_API_KEY="your_key_here"
-   ```
+## Quick start (Full-Stack mode)
 
-3. Start the development server:
+```bash
+npm install
+cp .env.example .env      # then set GEMINI_API_KEY in .env
+npm run dev
+```
 
-   ```bash
-   npm run dev
-   ```
-
-4. Open <http://localhost:3000> to interact with the full sandbox.
+Open <http://localhost:3000>. Enter a request, watch the stepper run, download the `.docx`.
 
 Production build:
 
 ```bash
-npm run build   # compiles the client and bundles the server
-npm start       # serves the bundled server
+npm run build   # bundles the client and the server into dist/
+npm start       # runs dist/server.cjs on port 3000
 ```
+
+Other scripts: `npm run lint` (TypeScript check, `tsc --noEmit`), `npm run clean` (remove `dist/`).
 
 ---
 
-## Run the Native Python FastAPI Backend
-
-### Step 1 — Open the project in VS Code
-
-`File → Open Folder…` and select this project directory.
-
-### Step 2 — Create and activate a virtual environment
-
-**Windows (PowerShell):**
-
-```powershell
-python -m venv venv
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
-.\venv\Scripts\Activate.ps1
-```
-
-**macOS / Linux:**
+## Quick start (Native Python mode)
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
-```
-
-### Step 3 — Install dependencies
-
-```powershell
+python -m venv venv
+source venv/bin/activate          # Windows: .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+cp .env.example .env              # then set GEMINI_API_KEY in .env
+python main.py                    # serves on http://localhost:3000
 ```
 
-### Step 4 — Configure environment variables
+`main.py` starts on port **3000** by default. To run it alongside the Node server, bind Uvicorn elsewhere:
 
-Create a `.env` file in the project root (or copy `.env.example`) and add your
-Google Gemini API key:
-
-```powershell
-New-Item -Path .env -ItemType File
-Add-Content -Path .env -Value "GEMINI_API_KEY=your_actual_gemini_api_key_here"
-```
-
-### Step 5 — Run the FastAPI server
-
-```powershell
-python main.py
-```
-
-`python main.py` starts on port `3000` by default. To avoid clashing with the web
-server, run it directly via Uvicorn on port `8000`:
-
-```powershell
+```bash
 uvicorn main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### Step 6 — Test the API endpoint
+Interactive API docs are available at `/docs`.
 
-```powershell
-Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/agent" `
-  -Headers @{"Content-Type"="application/json"} `
-  -Body '{"request": "Draft an extensive Business Case and Marketing Proposal for our new AI-powered smart coffee brewer named Barista-AI."}'
+---
+
+## API reference
+
+### Full-Stack mode (`server.ts`)
+
+**`POST /api/agent`** (also aliased at `POST /agent`)
+
+Request:
+
+```json
+{
+  "request": "Draft a business case for an AI-powered smart coffee brewer named Barista-AI.",
+  "guidelines": "Formal tone, include pricing tiers."
+}
+```
+
+`request` is required (at least 10 characters in Full-Stack mode; the Python schema also caps it at 1000); `guidelines` is optional.
+
+Success response (`201`):
+
+```json
+{
+  "success": true,
+  "message": "Document '...' generated successfully.",
+  "docTitle": "...",
+  "wordCount": 2400,
+  "tasksExecuted": 4,
+  "downloadId": "3f9c1a...",
+  "tasks": [ { "id": "task-0", "title": "...", "description": "...", "status": "completed", "outputPreview": "..." } ],
+  "logs": [ { "id": "...", "timestamp": "...", "type": "info", "message": "..." } ],
+  "improvementReport": {
+    "originalScore": 78,
+    "improvedScore": 96,
+    "feedback": "...",
+    "changesMade": "..."
+  }
+}
+```
+
+**`GET /api/download/:id`** — streams the compiled `.docx` for a `downloadId` returned above. Documents are cached in memory and are lost when the server restarts.
+
+### Native Python mode (`main.py`)
+
+**`POST /agent`** → `201`
+
+Request is the same shape (`request`, `guidelines`). Response:
+
+```json
+{
+  "success": true,
+  "message": "Document '...' compiled successfully.",
+  "word_count": 2400,
+  "tasks_executed": 4,
+  "docx_file_path": "/path/to/generated.docx",
+  "reflection_report": { }
+}
+```
+
+This mode writes the file to disk and returns its path, rather than serving a download.
+
+```bash
+curl -X POST http://127.0.0.1:8000/agent \
+  -H "Content-Type: application/json" \
+  -d '{"request":"Write a technical spec for an offline-first notes app."}'
 ```
 
 ---
 
-## Project Layout
+## Offline fallback
+
+If the Gemini call fails — most commonly a rate-limit (`429`) on a shared key — the Full-Stack backend does **not** error out. It logs the failure, switches to a high-fidelity template engine, and still returns a complete `.docx` (flagged as *"offline resilient mode"* in the response `message`). The UI stays functional during demo/offline use.
+
+---
+
+## Project structure
 
 ```
-├── server.ts              # Express + Vite dev server, /api/agent endpoint (Gemini)
-├── src/                   # React UI (Vite)
-│   ├── App.tsx
-│   ├── components/        # CodeIDE, PythonCodebase
-│   ├── lib/docxGenerator.ts
+├── server.ts                 # Express API + Vite dev server; /api/agent and /api/download/:id
+├── src/                      # React UI (Vite + Tailwind)
+│   ├── App.tsx               # stepper, logs, download button
+│   ├── components/           # CodeIDE, PythonCodebase
+│   ├── lib/docxGenerator.ts  # .docx assembly for the Node path
 │   └── types.ts
-├── main.py                # FastAPI app (native Python mode)
-├── agent.py               # Plan → Execute → Reflect agent loop (Python)
-├── generator.py           # python-docx document generation
-├── requirements.txt       # Python dependencies
-├── package.json           # Node dependencies and scripts
-└── .env.example           # Environment variable template (no secrets)
+├── main.py                   # FastAPI app (native Python mode)
+├── agent.py                  # AutonomousAgent: plan → execute → reflect loop
+├── generator.py              # DocumentCompiler: python-docx rendering
+├── requirements.txt          # Python deps (pinned)
+├── package.json              # Node deps + scripts
+└── .env.example              # environment template (no secrets)
 ```
 
 ---
 
 ## Configuration
 
-All secrets are read from environment variables — nothing is committed.
+Secrets come from environment variables; nothing is committed.
 
-| Variable         | Purpose                                            |
-| ---------------- | -------------------------------------------------- |
-| `GEMINI_API_KEY` | Google Gemini API key used by the agent            |
-| `APP_URL`        | Public URL of the app (self-referential links)     |
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Google Gemini API key. Required for real generation. |
+| `APP_URL` | Public URL of the deployment, used for self-referential links. Optional locally. |
 
-Copy `.env.example` to `.env` and fill in your own values. `.env` is git-ignored.
+Copy `.env.example` to `.env` and fill in your values. `.env` is git-ignored.
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+| --- | --- |
+| `GEMINI_API_KEY is not configured` (Python mode) | `.env` missing or not loaded. Set the key and restart. |
+| Response says *"offline resilient mode"* | Gemini failed (often `429` rate limit). The document is still valid — swap to a fresh key for live generation. |
+| `GET /api/download/:id` returns `404` | The server restarted; the in-memory document cache was cleared. Re-run the agent. |
+| Port `3000` already in use | Run the Python backend on `--port 8000`, or stop the other process. |
+| `npm run dev` fails on Windows with a stderr warning | Harmless if the server prints `Server running on …`. |
 
 ---
 
 ## License
 
-Released under the MIT License. See [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
